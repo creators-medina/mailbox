@@ -76,18 +76,17 @@ export async function POST(req: Request) {
       ...(addons.businessPhone
         ? [{ price: process.env.STRIPE_PRICE_BUSINESS_PHONE_MONTHLY!, quantity: 1 }]
         : []),
+      // Google Business Setup is a one-time fee. In subscription mode, Stripe
+      // bills one-time line items on the first invoice only.
+      ...(addons.googleBusinessSetup
+        ? [{ price: process.env.STRIPE_PRICE_GOOGLE_BUSINESS_SETUP_ONE_TIME!, quantity: 1 }]
+        : []),
     ];
-
-    // Google Business Setup is a one-time fee billed on the first invoice only.
-    const addInvoiceItems = addons.googleBusinessSetup
-      ? [{ price: process.env.STRIPE_PRICE_GOOGLE_BUSINESS_SETUP_ONE_TIME! }]
-      : undefined;
 
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       customer_email: email,
       line_items: lineItems,
-      ...(addInvoiceItems ? { add_invoice_items: addInvoiceItems } : {}),
       success_url: `${baseUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${baseUrl}/cancel`,
       metadata: {
